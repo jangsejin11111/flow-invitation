@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>놓고잇고돌리고떼고 — Hosted by Sejin Jang</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(90%,1240px);color:#141414;font-family:Arial,"Malgun Gothic",sans-serif;word-break:keep-all}
+header,footer,.caption{display:flex;justify-content:space-between;align-items:center;font:13px monospace;letter-spacing:-.04em}
+header{padding:26px 0;border-bottom:1px solid;font-weight:bold}header b{display:inline-block;width:12px;height:12px;background:black;border-radius:50%;margin-right:10px;box-shadow:0 0 8px #555}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4%;aspect-ratio:1}
+button{cursor:pointer;background:none;border:none;padding:0;color:inherit;font:inherit}
+.tile{border-radius:9%;background:#f6f6f6;position:relative;transition:transform .68s cubic-bezier(.23,.78,.25,1);box-shadow:0 2px 4px #0002;touch-action:manipulation}
+.tile:hover{background:#eee}
+svg{display:block;width:100%;overflow:visible}
+.live{opacity:0;transition:opacity .45s}
+.on .live{opacity:1}
+.on{z-index:1}
+body{max-width:1020px}
+main{min-height:calc(100svh - 125px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,4svh,52px);padding:30px 0}
+#board{width:min(84vw,60svh,700px)}
+section{width:min(100%,680px);align-items:center;text-align:center}
+#info{min-height:120px;display:grid;align-items:center}
+small,footer{font:13px monospace}
+h1,h2{margin:8px 0;letter-spacing:-.08em;line-height:1.15;font-size:min(6vw,54px);-webkit-text-stroke:.02em}
+h2{font-size:min(5.4vw,36px)}
+p{margin:0;line-height:1.5;letter-spacing:-.04em}
+footer{justify-content:center;border-top:1px solid;padding:18px 0}
+@media(max-width:600px){
+header,footer,small{font-size:11px}header{padding:19px 0}header b{width:8px;height:8px;margin-right:6px}
+main{min-height:calc(100svh - 108px);gap:6svh}p{font-size:13px}
+#board{width:min(87vw,58svh)}h1{font-size:7vw}h2{font-size:5vw}}
+@media(prefers-reduced-motion:reduce){.tile,.live{transition:none}}
+</style>
+<header><span><b></b>어린이청소년극 탐구X공유 아카이브</span></header>
+<main>
+<div id="board"></div>
+<section aria-label="초대장 정보">
+<div id="info" aria-live="polite" aria-atomic="true">
+<div><h1>놓고잇고돌리고떼고</h1></div>
+<div hidden><small>모임 일시</small><h2>2026. 12. 21 (월)</h2><p>14:00 – 16:30</p></div>
+<div hidden><small>장소</small><h2>홍익대 대학로 아트센터</h2><p>서울특별시 종로구 대학로 57<br>국립극단 2층 연습실</p></div>
+</div>
+</section></main>
+<footer><span>Hosted by Sejin Jang</span></footer>
+<script>
+const board=document.querySelector('#board'),panels=document.querySelector('#info').children
+let page=0
+let audioCtx,activeHum
+function hum(joined){
+ const Engine=window.AudioContext||window.webkitAudioContext
+ if(!Engine)return
+ try{
+   const ctx=audioCtx??=new Engine()
+   if(ctx.state!=='running')ctx.resume().catch(()=>{})
+   const rate=ctx.sampleRate,duration=joined?1.14:.88
+   const buffer=ctx.createBuffer(1,Math.ceil(rate*duration),rate)
+   const wave=buffer.getChannelData(0)
+   let phase=0,noise=0
+   for(let n=0;n<wave.length;n++){
+     const t=n/rate
+     const hz=81+9*(1-Math.exp(-12*t))-6*t+.55*Math.sin(31*t)
+     phase+=2*Math.PI*hz/rate
+     const env=(1-Math.exp(-55*t))*(.92+.08*Math.cos(42*t))*
+       Math.cos(Math.PI*.5*Math.max(0,t-.38)/(duration-.38))**2
+     noise+=.08*(Math.random()*2-1-noise)
+     const body=.14*Math.sin(phase)+.071*Math.sin(2*phase)+.035*Math.sin(3*phase)
+     const buzz=.016*Math.sin(5*phase)+.008*Math.sin(7*phase)+.017*noise
+     const ring=joined ? .032*Math.exp(-((t-.51)**2)/.034)*Math.sin(3*phase):0
+     wave[n]=env*(body+buzz+ring)
+   }
+   const src=ctx.createBufferSource(),gain=ctx.createGain(),now=ctx.currentTime
+   if(activeHum){
+     activeHum.gain.gain.setTargetAtTime(0,now,.012)
+     activeHum.src.stop(now+.065)
+   }
+   src.buffer=buffer
+   src.connect(gain).connect(ctx.destination)
+   src.start(now)
+   activeHum={src,gain}
+ }catch(e){console.warn('Audio unavailable',e)}
+}
+// Follow both ends of the newly joined chain, including closed loops.
+function stream(seed){
+ const ports=i=>[3,across(i)?1:2].map(d=>(d+turns[i])&3)
+ const neighbor=(i,d)=>{
+   const j=i+[-3,1,3,-1][d]
+   if(j<0||j>8||Math.abs(i%3-j%3)>1||!ports(j).includes(d^2))return -1
+   return j
+ }
+ const seen=new Set(),ends=[]
+ function visit(i){
+   if(seen.has(i))return
+   seen.add(i)
+   for(const d of ports(i)){
+     const j=neighbor(i,d)
+     if(j<0)ends.push([i,d])
+     else visit(j)
+   }
+ }
+ visit(seed)
+ const height=([i,d])=>10*(2*Math.floor(i/3)+[-1,0,1,0][d])+2*(i%3)+[0,1,0,-1][d]
+ let [i,d]=ends.sort((a,b)=>height(a)-height(b))[0]||[Math.min(...seen),ports(Math.min(...seen))[0]]
+ const chain=[]
+ while(seen.delete(i)){
+   const backwards=ports(i)[1]===d
+   const path=document.getElementById('r'+i)
+   const length=path.getTotalLength()
+   chain.push({i,path,length,backwards})
+   const out=ports(i)[backwards?0:1]
+   i=neighbor(i,out)
+   d=out^2
+ }
+ return chain
+}
+let flowing,frame
+function hush(){
+ cancelAnimationFrame(frame)
+ document.querySelectorAll('.pulse').forEach(el=>el.remove())
+ if(flowing){
+   const now=audioCtx.currentTime
+   flowing.gain.gain.setTargetAtTime(0,now,.025)
+   flowing.src.stop(now+.13)
+   flowing=null
+ }
+}
+function pour(chain){
+ const ctx=audioCtx
+ const duration=.48+chain.length*.235
+ const delay=reduced?0:.66
+ const parts=chain.map(({i,path,length,backwards})=>{
+   const points=[]
+   for(let k=0;k<=64;k++){
+     const {x,y}=path.getPointAtLength(length*(backwards?1-k/64:k/64))
+     const dx=[x,100-y,100-x,y][turns[i]&3]
+     points.push({x,y,pan:((i%3)*100+dx-150)/180})
+   }
+   return {points,path}
+ })
+ let clock=()=>performance.now()/1000
+ let start=clock()+delay
+ if(ctx)try{
+   const rate=ctx.sampleRate,buf=ctx.createBuffer(2,Math.ceil(rate*(duration+.65)),rate)
+   const l=buf.getChannelData(0),r=buf.getChannelData(1)
+   let low=0,bass=0,phase=0
+   for(let n=0;n<duration*rate;n++){
+     const u=n/rate/duration,pos=u*parts.length,k=Math.floor(pos)
+     const pan=parts[k].points[Math.floor((pos-k)*64)].pan
+     const cutoff=520+3500*(1-u)**1.6
+     low+=(Math.random()*2-1-low)*(1-Math.exp(-6.28*cutoff/rate))
+     bass+=(low-bass)*(1-Math.exp(-1600/rate))
+     phase+=6.283*(145+230*(1-u)**2)/rate
+     const v=Math.sin(Math.PI*u)**.72*((low-bass)*.34+.039*Math.sin(phase))
+     l[n]=v*Math.sqrt(1-pan);r[n]=v*Math.sqrt(1+pan)
+   }
+   const notes=[659.25,587.33,493.88,440,369.99,329.63,293.66,246.94,220]
+   parts.forEach(({points},k)=>{
+     const offset=Math.floor(rate*duration*k/parts.length),pan=points[0].pan
+     for(let j=0;j<rate*.76 && offset+j<l.length;j++){
+       const t=j/rate,p=t*6.283185*notes[k]
+       const tone=.087*(1-Math.exp(-85*t))*Math.exp(-7*t)*(Math.sin(p)+.28*Math.sin(2.006*p)+.12*Math.sin(3*p))
+       l[offset+j]+=tone*Math.sqrt(1-pan);r[offset+j]+=tone*Math.sqrt(1+pan)
+     }
+   })
+   const src=ctx.createBufferSource(),gain=ctx.createGain()
+   src.buffer=buf;src.connect(gain).connect(ctx.destination)
+   clock=()=>ctx.currentTime
+   start=clock()+delay
+   src.start(start);flowing={src,gain}
+ }catch(e){console.warn(e)}
+ if(reduced)return
+ const dots=Array.from({length:12},(_,j)=>{
+   const dot=document.createElementNS('http://www.w3.org/2000/svg','circle')
+   dot.setAttribute('class','pulse');dot.setAttribute('r',j===0?2.65:1.95-j*.14)
+   dot.style.cssText='fill:white;filter:drop-shadow(0 0 2px white);pointer-events:none;opacity:'+(1-j/12)
+   return dot
+ })
+ function tick(){
+   const pos=(clock()-start)*parts.length/duration
+   dots.forEach((dot,j)=>{
+     const p=pos-j*.031,k=Math.floor(p)
+     if(!parts[k])return dot.remove()
+     const {path,points}=parts[k],pt=points[Math.round((p-k)*64)]
+     dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y)
+     if(dot.parentNode!==path.parentNode)path.parentNode.append(dot)
+   })
+   if(pos<parts.length+.38)frame=requestAnimationFrame(tick)
+ }
+ tick()
+}
+function rotate(i,delta){
+ turns[i]+=delta
+ hush()
+ const joined=draw()
+ hum(joined)
+ if(joined)pour(stream(i))
+ page=(page+delta+3)%3
+ Array.from(panels).forEach((panel,n)=>panel.hidden=n!==page)
+
+ if(!reduced)panels[page].animate([{opacity:0,transform:'translateY('+delta*14+'px)'},{opacity:1,transform:'none'}],{duration:440,easing:'ease-out'})
+}
+// base curve west to south, clockwise turns
+const target=[3,0,2,1,2,0,0,3,1],route=[3,0,1,4,5,8,7]
+const turns=target.slice(),tiles=[],reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+
+const channels=[
+ 'C34 50 50 66 50 100',
+ 'C20 50 21 72 37 72 S50 89 50 100',
+ 'C37 50 21 18 49 21 S63 50 100 50',
+ 'C15 50 23 35 37 38 C72 45 50 74 50 100',
+ 'C30 50 34 22 56 35 C83 51 50 76 50 100',
+ 'C22 50 16 79 31 82 C42 84 50 84 50 100',
+ 'C30 50 24 76 45 74 S61 28 78 39 Q90 50 100 50',
+ 'C12 50 14 62 25 62 C43 62 62 43 65 65 C67 79 50 82 50 100',
+ 'C42 50 50 58 50 100'
+]
+const across=i=>i===2||i===6
+const hills=[[9,89],[77,14],[41,57],[69,78],[21,21],[8,98],[99,8],[25,72],[83,32]]
+for(let i=0;i<9;i++){
+ let b=document.createElement('button'),lines=''
+ const [x,y]=hills[i]
+ for(let j=1;j<=27;j++){
+   let r=5.3*j,d=''
+   for(let k=0;k<=144;k++){
+     const a=k*Math.PI/72
+     const t=r+Math.min(1,r/24)*(4*Math.sin((3+i%3)*a+i+r*.041)+1.7*Math.cos(7*a+r*.06+i)+.75*Math.sin(13*a+i))
+     const u=x+t*Math.cos(a)+(i%3-1)*.29*t*Math.sin(a)
+     const v=y+t*Math.sin(a)*(i%2?.87:1.05)
+     d+=(k?'L':'M')+u.toFixed(2)+','+v.toFixed(2)
+   }
+   lines+='<path d="'+d+'Z" stroke="#b8b8b8" stroke-width=".36"/>'
+ }
+ b.className='tile'
+ b.setAttribute('aria-label',(i+1)+'번 조각 회전, 다음 정보')
+ b.innerHTML=`<svg viewBox="0 0 100 100" fill="none"><defs><clipPath id="c${i}"><rect width="100" height="100" rx="9"/></clipPath><filter id="g${i}" filterUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><feGaussianBlur stdDeviation="4"/></filter></defs><g clip-path="url(#c${i})">${lines}</g>
+ <path id="r${i}" d="M0 50 ${channels[i]}" /><use href="#r${i}" stroke="#999" stroke-width="5"/>
+ <g class="live"><use href="#r${i}" stroke="black" stroke-width="10" filter="url(#g${i})"/><use href="#r${i}" stroke="#101010" stroke-width="5"/><use href="#r${i}" stroke="white" stroke-width=".65"/></g>
+ <g fill="#fff" stroke="#222" stroke-width="1.5"><circle cy="50" r="3"/><circle cx="${across(i)?100:50}" cy="${across(i)?50:100}" r="3"/></g></svg>`
+ b.onclick=()=>{rotate(i,1)}
+ board.append(b);tiles.push(b)
+}
+let connections=new Set()
+function draw(){
+ const edges=new Set()
+ const lit=new Set()
+ // Clockwise edges: north, east, south, west.
+ const opens=(i,edge)=>{const side=(edge-turns[i])&3;return side===3||side===(across(i)?1:2)}
+ for(let i=0;i<9;i++){
+   if(i%3!==2 && opens(i,1) && opens(i+1,3)){lit.add(i).add(i+1);edges.add(i+'r')}
+   if(i<6 && opens(i,2) && opens(i+3,0)){lit.add(i).add(i+3);edges.add(i+'d')}
+ }
+ tiles.forEach((el,n)=>{el.style.transform='rotate('+turns[n]*90+'deg)';el.classList.toggle('on',lit.has(n))})
+ const joined=[...edges].some(edge=>!connections.has(edge))
+ connections=edges
+ return joined
+}
+
+draw();</script></html>
+
+
+
+
