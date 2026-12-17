@@ -4,34 +4,36 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>놓고잇고돌리고떼고 — Hosted by Sejin Jang</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;width:min(90%,1240px);color:#141414;font-family:Arial,"Malgun Gothic",sans-serif;word-break:keep-all}
-header,footer,.caption{display:flex;justify-content:space-between;align-items:center;font:13px monospace;letter-spacing:-.04em}
-header{padding:26px 0;border-bottom:1px solid;font-weight:bold}header b{display:inline-block;width:12px;height:12px;background:black;border-radius:50%;margin-right:10px;box-shadow:0 0 8px #555}
+@font-face{font-family:Flow;src:url(flow.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+body{margin:auto;width:min(90%,1080px);min-height:100svh;display:flex;flex-direction:column;color:#121212;font-family:Flow,sans-serif;word-break:keep-all}
+header,footer{display:flex;justify-content:center;align-items:center}
+header{padding:clamp(16px,2.7svh,32px) 0;border-bottom:1px solid #ccc;font-size:clamp(16px,2.2vw,21px);font-weight:670;letter-spacing:-.04em;gap:10px}
+header svg{width:1.65em}
+footer{border-top:1px solid #ccc;padding:clamp(16px,2.5svh,30px) 0;font-size:clamp(16px,2vw,20px);letter-spacing:-.02em;color:#555}
+footer strong{color:#111;font-weight:680}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(16px,3.8svh,50px);padding:24px 0}
+section{text-align:center;width:100%}
+#info{display:grid;align-items:center;min-height:clamp(136px,19svh,180px)}
+small{font-size:clamp(16px,2vw,20px);font-weight:580;color:#666;letter-spacing:-.035em}
+h1,h2{margin:0;line-height:1.12;letter-spacing:-.066em;font-size:min(10.8vw,86px);font-weight:875}
+h2{font-size:min(8.1vw,52px);margin:9px 0;font-weight:780}
+p{margin:0;font-size:clamp(18px,4.8vw,25px);font-weight:500;line-height:1.38;letter-spacing:-.035em}
+#info div:nth-child(2) p{font-size:clamp(26px,6vw,36px);font-variant-numeric:tabular-nums}
+#board{width:min(87vw,58svh,calc(100svh - 366px),720px);min-width:min(87vw,310px)}
+@media(max-width:600px){#board{width:min(87vw,54svh)}main{padding:18px 0;gap:3svh}}
+@media(max-height:720px){main{gap:14px;padding:14px 0}#info{min-height:130px}#board{width:min(85vw,49svh);min-width:0}}
 #board{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4%;aspect-ratio:1}
 button{cursor:pointer;background:none;border:none;padding:0;color:inherit;font:inherit}
-.tile{border-radius:9%;background:#f6f6f6;position:relative;transition:transform .68s cubic-bezier(.23,.78,.25,1);box-shadow:0 2px 4px #0002;touch-action:manipulation}
+.tile{border-radius:9%;background:#f6f6f6;position:relative;transition:transform .68s cubic-bezier(.23,.78,.25,1);box-shadow:0 1px 2px #0002,0 5px 13px #0000000b;touch-action:manipulation}
 .tile:hover{background:#eee}
 svg{display:block;width:100%;overflow:visible}
 .live{opacity:0;transition:opacity .45s}
 .on .live{opacity:1}
 .on{z-index:1}
-body{max-width:1020px}
-main{min-height:calc(100svh - 125px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,4svh,52px);padding:30px 0}
-#board{width:min(84vw,60svh,700px)}
-section{width:min(100%,680px);align-items:center;text-align:center}
-#info{min-height:120px;display:grid;align-items:center}
-small,footer{font:13px monospace}
-h1,h2{margin:8px 0;letter-spacing:-.08em;line-height:1.15;font-size:min(6vw,54px);-webkit-text-stroke:.02em}
-h2{font-size:min(5.4vw,36px)}
-p{margin:0;line-height:1.5;letter-spacing:-.04em}
-footer{justify-content:center;border-top:1px solid;padding:18px 0}
-@media(max-width:600px){
-header,footer,small{font-size:11px}header{padding:19px 0}header b{width:8px;height:8px;margin-right:6px}
-main{min-height:calc(100svh - 108px);gap:6svh}p{font-size:13px}
-#board{width:min(87vw,58svh)}h1{font-size:7vw}h2{font-size:5vw}}
 @media(prefers-reduced-motion:reduce){.tile,.live{transition:none}}
 </style>
-<header><span><b></b>어린이청소년극 탐구X공유 아카이브</span></header>
+<header><svg aria-hidden="true" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M2 9C14 9 10 1 20 1S26 9 38 9M2 16C14 16 10 8 20 8S26 16 38 16M2 23C14 23 10 15 20 15S26 23 38 23"/></svg><span>어린이청소년극 탐구X공유 아카이브</span></header>
 <main>
 <div id="board"></div>
 <section aria-label="초대장 정보">
@@ -41,7 +43,7 @@ main{min-height:calc(100svh - 108px);gap:6svh}p{font-size:13px}
 <div hidden><small>장소</small><h2>홍익대 대학로 아트센터</h2><p>서울특별시 종로구 대학로 57<br>국립극단 2층 연습실</p></div>
 </div>
 </section></main>
-<footer><span>Hosted by Sejin Jang</span></footer>
+<footer><span>Hosted by <strong>Sejin Jang</strong></span></footer>
 <script>
 const board=document.querySelector('#board'),panels=document.querySelector('#info').children
 let page=0
@@ -255,6 +257,7 @@ function draw(){
 }
 
 draw();</script></html>
+
 
 
 
